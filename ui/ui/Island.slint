@@ -1,0 +1,204 @@
+import { Colors } from "theme/Colors.slint";
+import { Metrics } from "theme/Metrics.slint";
+import { IslandContent } from "types.slint";
+import { IndicatorLayer } from "IndicatorLayer.slint";
+import { IslandData } from "global.slint";
+import { Idle } from "layouts/Idle.slint";
+import { Media } from "layouts/Media.slint";
+import { Notification } from "layouts/Notification.slint";
+
+export component Island inherits Rectangle {
+    in property <IslandContent> content: IslandData.content;
+    private property <IslandContent> displayed-content: content;
+    private property <length> target-width: root.width;
+    private property <length> target-height: root.height;
+    private property <bool> is-animating: false;
+
+    in property <length> y-anchor;
+    in property <length> radius;
+
+    private property <bool> has-active-content: root.content != IslandContent.Idle || IslandData.mic || IslandData.camera;
+    private property <bool> timer-expired: true;
+
+    private property <bool> collapsed: 
+        root.has-active-content &&
+        !IslandData.expanded &&
+        root.timer-expired &&
+        !ta.has-hover;
+
+    changed collapsed => {
+        IslandData.collapsed = collapsed;
+    }
+    
+    y: root.has-active-content 
+        ? (IslandData.expanded || ta.has-hover || !root.timer-expired)
+            ? ((IslandData.mic || IslandData.camera) && content == IslandContent.Idle ? 0 : root.y-anchor - 8px)
+            : -(root.height - 8px)
+        : root.y-anchor - 8px;
+
+    animate width, height {
+        duration: 500ms;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+    }
+
+    animate y {
+        duration: 400ms;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+    }
+
+    visibility-timer := Timer {
+        interval: 4000ms;
+        triggered => {
+            if (!ta.has-hover && !IslandData.expanded) {
+                root.timer-expired = true;
+                self.running = false;
+            }
+        }
+    }
+
+    notification-timer := Timer {
+        interval: 3000ms;
+        triggered => {
+            if (content == IslandContent.Notification && !IslandData.expanded) {
+                IslandData.action("dismiss-notification", IslandData.notification.id);
+            }
+
+            self.running = false;
+        }
+    }
+
+    content-switch-timer := Timer {
+        interval: 400ms;
+        triggered => {
+            root.displayed-content = root.content;
+            self.running = true;
+        }
+    }
+
+    changed content => {
+        content-switch-timer.running = true;
+        
+        if (has-active-content == true && root.content == IslandContent.Idle) {
+            IslandData.action("expand", "false");
+        }
+    }
+
+    animation-guard-timer := Timer {
+        interval: 550ms;
+        triggered => {
+            root.is-animating = false;
+            self.running = false;
+        }
+    }
+
+    changed width => {
+        root.is-animating = true;
+        animation-guard-timer.running = true;
+    }
+
+    changed height => {
+        root.is-animating = true;
+        animation-guard-timer.running = true;
+    }
+
+    private property <int> state-trigger: 
+        (root.content == IslandContent.Idle ? 0 : root.content == IslandContent.Media ? 1 : 2)
+        + (IslandData.mic ? 10 : 0)
+        + (IslandData.camera ? 20 : 0)
+        + (IslandData.expanded ? 40 : 0)
+        + (Math.round(IslandData.notification.id.to-float()));
+
+    changed state-trigger => {
+        if (IslandData.expanded) {
+            visibility-timer.running = false;
+            root.timer-expired = false;
+        } else if (root.has-active-content) {
+            visibility-timer.running = true;
+            root.timer-expired = false;
+        } else {
+            visibility-timer.running = false;
+            root.timer-expired = true;
+        }
+
+        if (content == IslandContent.Notification && !IslandData.expanded) {
+            notification-timer.running = true;
+        } else {
+            notification-timer.running = false;
+        }
+    }
+
+    island := Rectangle {
+        width: parent.width;
+        height: parent.height - 8px;
+        y: 8px;
+
+        background: Colors.island-bg;
+        border-color: Colors.island-border;
+        border-width: Metrics.border-width;
+        border-radius: radius;
+        z: 1;
+
+        drop-shadow-color: Colors.island-shadow;
+        drop-shadow-blur: Colors.island-shadow-blur;
+        drop-shadow-offset-y: 2px;
+
+        clip: true;
+
+        HorizontalLayout {
+            opacity: is-animating ? 0 : 1;
+
+            width: parent.width;
+            height: parent.height;
+            
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+            padding-top: IslandData.expanded ? 1.5rem : 0.8rem;
+            padding-bottom: IslandData.expanded ? 1.5rem : 0.8rem;
+    
+            spacing: 1.5rem;
+
+            animate opacity {
+                duration: 150ms;
+            }
+    
+            if !is-animating && displayed-content == IslandContent.Idle: Idle {}
+            if !is-animating && displayed-content == IslandContent.Media: Media {}
+            if !is-animating && displayed-content == IslandContent.Notification: Notification {}
+        
+            if !is-animating && !IslandData.expanded && (IslandData.mic || IslandData.camera): IndicatorLayer {}
+        }
+    }
+
+    ta := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        z: 0;
+
+        changed has-hover => {
+            if (!self.has-hover && root.has-active-content && !IslandData.expanded) {
+                root.timer-expired = true;
+                visibility-timer.running = false;
+            }
+        }
+
+        clicked => {
+            if (root.content != IslandContent.Idle) {
+                IslandData.action("expand", "true");
+            }
+        }
+    }
+    
+    fs := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        
+        focus-changed-event(_) => {
+            if (!self.has-focus && IslandData.expanded) {
+                IslandData.action("expand", "false");
+                if (content == IslandContent.Notification) {
+                    IslandData.action("dismiss-notification", IslandData.notification.id);   
+                }
+            }
+        }
+    }
+}
