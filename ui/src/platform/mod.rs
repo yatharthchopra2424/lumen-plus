@@ -7,4 +7,4 @@ mod updater;
 mod window;
 
 pub use tray::initialize_tray;
-pub use window::initialize_window;
+pub use window::{OUTSIDE_CLICK, initialize_window};

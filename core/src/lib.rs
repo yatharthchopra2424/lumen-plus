@@ -1,16 +1,23 @@
+mod ai;
 mod bus;
 mod cache;
 mod config;
 mod core;
 mod events;
 mod runtime;
+mod screenshot;
 mod services;
 mod utils;
+mod voice;
 
+pub use ai::{AiTask, ChatTurn, chat as ai_chat, organize as ai_organize};
 pub use bus::{EventReceiver, EventSender, create_bus};
 pub use cache::{Cached, MaybeCached, get_fresh};
-pub use config::{LumenConfig, load_or_default as load_config, save as save_config};
+pub use config::{Trigger, LumenConfig, load_or_default as load_config, save as save_config};
 pub use core::IslandCore;
 pub use events::*;
 pub use runtime::RuntimeState;
+pub use screenshot::capture_png as capture_screenshot_png;
+pub use services::clipboard::set_clipboard_text;
+pub use voice::{listen_once as voice_listen, speak as voice_speak};
 pub use utils::{artwork_dir, cache_dir, icons_dir};

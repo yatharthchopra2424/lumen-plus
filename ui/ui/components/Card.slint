@@ -1,0 +1,29 @@
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Icon } from "Icon.slint";
+
+export component Card inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <color> tint: Colors.blue;
+    background: Colors.surface;
+    border-radius: Metrics.card-radius;
+    clip: true;
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Icon { glyph: root.glyph; size: 12px; color: root.tint; width: 14px; }
+            Text {
+                text: root.label;
+                color: Colors.text-tertiary;
+                font-size: Metrics.fs-caption;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+        @children
+    }
+}

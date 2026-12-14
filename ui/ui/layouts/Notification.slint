@@ -2,69 +2,70 @@ import { IslandData } from "../global.slint";
 import { Metrics } from "../theme/Metrics.slint";
 import { Colors } from "../theme/Colors.slint";
 import { ElidedText } from "../components/ElidedText.slint";
+import { AppIcon } from "../components/AppIcon.slint";
 
 component CollapsedNotification inherits HorizontalLayout {
+    padding-left: 18px;
+    padding-right: 16px;
     alignment: start;
-    spacing: 1rem;
+    spacing: 12px;
 
-    Rectangle {
-        horizontal-stretch: 0;
-        height: 32px;
-        width: 32px;
-        border-radius: 2px;
-        clip: true;
+    AppIcon {
+        source: IslandData.notification.app-icon;
+        has-icon: IslandData.notification.has-icon;
+            fallback-letter: IslandData.notification.initial;
+        hue: IslandData.notification.hue;
+        size: 32px;
         y: (parent.height - self.height) / 2;
-
-        Image {
-            width: parent.width;
-            height: parent.height;
-            source: IslandData.notification.app-icon;
-        }
     }
 
     VerticalLayout {
         alignment: center;
-        spacing: 4px;
+        spacing: 3px;
         y: (parent.height - self.height) / 2;
 
         ElidedText {
             text: IslandData.notification.title;
-            font-size: Metrics.fs-125;
+            font-size: 10pt;
+            font-weight: 700;
             txt-color: Colors.text-primary;
         }
 
         ElidedText {
             text: IslandData.notification.body;
             txt-color: Colors.text-secondary;
-            font-size: Metrics.fs-120;
+            font-size: 8.5pt;
             vertical-stretch: 0;
         }
+    }
+
+    Rectangle { horizontal-stretch: 1; }
+    Text {
+        text: "now";
+        color: Colors.text-tertiary;
+        font-size: 7.5pt;
+        vertical-alignment: top;
+        y: 8px;
     }
 }
 
 component ExpandedNotification inherits VerticalLayout {
     alignment: start;
-    spacing: 1rem;
+    spacing: 12px;
 
     HorizontalLayout {
         width: parent.width;
         alignment: start;
-        spacing: 8px;
+        spacing: 10px;
         vertical-stretch: 0;
 
-        Rectangle {
+        AppIcon {
+            source: IslandData.notification.app-icon;
+            has-icon: IslandData.notification.has-icon;
+            fallback-letter: IslandData.notification.initial;
+            hue: IslandData.notification.hue;
+            size: 22px;
             y: (parent.height - self.height) / 2;
-
-            height: 18px;
-            width: 18px;
-            border-radius: 2px;
-            clip: true;
-
-            Image {
-                width: parent.width;
-                height: parent.height;
-                source: IslandData.notification.app-icon;
-            }
         }
 
         Text {

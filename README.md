@@ -1,198 +1,67 @@
-<p align="center">
-  <img src="./assets/lumen.png" alt="Lumen" width="300">
-</p>
+# Lumen+
 
-# Lumen
+An event-driven "Dynamic Island" for Windows 10+, written in Rust with a [Slint](https://slint.dev/) UI.
 
-[![MIT licensed](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010+-blue)](https://github.com/Risuleia/Lumen/releases/latest)
+Lumen+ is an extended fork of [Lumen by Risuleia](https://github.com/Risuleia/Lumen) (MIT). The original project provides the island shell, media and notification handling. This fork builds on it with system panels, a file shelf, clipboard history, an AI chat panel and more. See [Credits](#credits).
 
-[![Release](https://github.com/Risuleia/Lumen/actions/workflows/release.yml/badge.svg)](https://github.com/Risuleia/Lumen/actions/workflows/release.yml)
-[![Release](https://img.shields.io/github/v/release/Risuleia/Lumen)](https://github.com/Risuleia/Lumen/releases/latest)
-[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Risuleia/Lumen/total)](https://github.com/Risuleia/Lumen/releases/)
-
-A Dynamic Island experience for Windows 10+, built with [Rust](https://www.rust-lang.org/) and [Slint](https://slint.dev/).
-
-
-https://github.com/user-attachments/assets/0ce76e0a-d8f0-42b0-b252-6c231d26d05b
-
-
-
-> *Video: Lumen in action on Windows 11*
-
----
-
-## What is Lumen?
-
-Lumen brings a Dynamic Island-style notification and media hub to Windows. It lives at the top center of your screen as a pill-shaped overlay, surfacing system activity — media playback, notifications, microphone and camera usage — without interrupting your workflow.
-
-<table>
-  <tr>
-    <td>
-      
-https://github.com/user-attachments/assets/d5f48992-d564-48c2-904c-f5ae72705143
-
-
-  </td>
-  <td>
-      
-
-https://github.com/user-attachments/assets/4ed5ca52-7810-429a-8330-51edd28b0a11
-
-
-  </td>
-  <td>
-    
-
-https://github.com/user-attachments/assets/167402c9-0f49-49b9-9ce6-e293aae93f75
-
-
-  </td>
-  </tr>
-</table>
-
----
+> **Status:** early development (v0.3.0, Phase 0 foundation). Expect rough edges and breaking changes.
 
 ## Features
 
-- **Media control** — displays current track, album art, and playback controls. Supports play/pause, next, previous, and seek.
-- **Notifications** — surfaces toast notifications inline with auto-dismiss after 3 seconds.
-- **Microphone & camera indicators** — shows when any app is actively using your microphone or camera.
-- **Audio spectrum** — real-time FFT-based audio visualizer with 24 frequency bands.
-- **Fullscreen detection** — automatically hides when a fullscreen app is in the foreground.
-- **Clickthrough** — passes mouse input through when idle so it never interferes with your workflow.
-- **Auto-updates** — checks for new releases on startup and notifies via Windows toast.
-- **System tray** — minimal tray presence with manual update check and quit option.
+Inherited from upstream Lumen:
 
----
+- Floating island pill that expands for media playback and notifications
+- Event-driven core, so it sits idle when nothing is happening
 
-## Installation
+Added in Lumen+ (work in progress):
 
-Download the latest installer from [Releases](https://github.com/Risuleia/Lumen/releases/latest):
+- Capsule idle pill and a home layout with a clock card
+- System panel: CPU / memory stats, battery, volume, brightness, Wi-Fi, Bluetooth and network
+- Clipboard history panel
+- File shelf for temporarily holding files
+- Developer panel
+- Global hotkey support and fullscreen detection (the island stays out of the way)
+- AI chat panel, voice input and screenshot capture modules (`core/src/ai.rs`, `voice.rs`, `screenshot.rs`)
+- Settings screen and reusable UI components (cards, rings, bars, toggles, tabs)
 
-```
-Lumen-x.x.x-setup.exe
-```
+## Requirements
 
-The installer will:
-- Install Lumen to `%ProgramFiles%\Lumen`
-- Add a Start menu entry
-- Optionally create a desktop shortcut
-- Optionally register Lumen to run at Windows startup
-- Launch Lumen immediately after install
+- Windows 10 or later
+- [Rust](https://www.rust-lang.org/tools/install) (edition 2024, so a recent stable toolchain)
+- Visual Studio Build Tools (MSVC) for the Windows target
 
-### Requirements
-
-- Windows 10+
-- Notification access must be granted when prompted on first launch
-
----
-
-## Building from source
-
-### Prerequisites
-
-- [Rust](https://rustup.rs/) (stable, 1.85+)
-- [Inno Setup 7](https://jrsoftware.org/isdl.php) (for installer)
-
-### Build
-
-1. Run `cargo build --release`
-2. Compile with Inno setup installer
-
-### Development build
+## Build from source
 
 ```powershell
-cargo build
-cargo run
+git clone https://github.com/yatharthchopra2424/lumen-plus.git
+cd lumen-plus
+cargo build --release
 ```
 
----
+The binary is written to `target/release/`. For a faster development loop use `cargo run`.
 
-## Architecture
+The `setup.iss` file is an [Inno Setup](https://jrsoftware.org/isinfo.php) script for building a Windows installer.
 
-Lumen is split into two crates:
+## Project layout
 
-### `lumen_core`
+| Path | Purpose |
+|---|---|
+| `core/` | `lumen_core`: services (battery, network, clipboard, hotkeys and so on), event loop, config |
+| `ui/` | Slint UI, window and platform integration |
+| `assets/`, `demos/` | Images and demo media |
+| `docs/` | Design notes and plans |
 
-A Windows-specific library crate providing all system integrations:
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the event flow and module design, and [CONTRIBUTING.md](./CONTRIBUTING.md) for how to contribute.
 
-| Module | Description |
-|--------|-------------|
-| `services/*` | Polls various Windows APIs to create |
-| `core` | Top-level `IslandCore` struct implementation |
-| `bus` | `crossbeam_channel` based event bus for inter-service communication |
-| `event` | Event types |
-| `runtime` | Shared state (`Arc<RwLock<T>>`) accessible by both services and the UI |
-| `utils` | Various utilities |
+## Configuration
 
-### `lumen` (ui)
+The AI features call an NVIDIA-hosted model API. Add your own NVIDIA API key in the app's Settings screen. Keys are entered locally and are not part of this repository. Do not commit credentials.
 
-The Slint-based UI crate:
+## Credits
 
-| Module | Description |
-|--------|-------------|
-| `app` | Top-level `Lumen` struct wiring core events to UI dispatches |
-| `state` | `IslandState` — content, mic, camera, expanded state |
-| `geometry` | Wrappers around Physical and Logical dimensions |
-| `sync` | Converts core types to Slint-compatible types |
-| `platform/*` | Platform level logic - window positioning, configuration, clickthrough loop, system tray, updater |
-
-### Event flow
-
-```
-Service (poll) → EventSender → EventReceiver (background thread)
-                                      ↓
-                            slint::invoke_from_event_loop
-                                      ↓
-                              Lumen::dispatch()
-                                      ↓
-                             IslandState → Slint UI
-```
-
----
-
-## UI
-
-The UI is written in [Slint](https://slint.dev/) and organized as follows:
-
-```
-ui/
-  Shell.slint           — root window
-  Island.slint          — main pill component with animation and state logic
-  IndicatorLayer.slint  — mic/camera indicator dots
-  layouts/
-    Idle.slint          — empty state
-    Media.slint         — media playback layout
-    Notification.slint  — notification layout
-  theme/
-    Colors.slint        — color tokens
-    Metrics.slint       — spacing and sizing tokens
-  types.slint           — shared enums and structs
-  global.slint          — IslandData global singleton
-```
-
----
-
-## Auto-updates
-
-Lumen checks for new releases on startup (at most once every 24 hours). When a new version is found, a Windows toast notification is shown with an "Update Now" button. Clicking it downloads the installer and applies the update silently.
-
-Manual update checks are available via the system tray menu.
-
----
-
-## Contributing
-
-Contributions are welcome, especially in the following areas:
-- Multi-monitor support
-- Additional media sources
-- Accessibility improvements
-- Performance improvements
-
-> Kindly open an Issue before submitting a PR
----
+- Original project: [Risuleia/Lumen](https://github.com/Risuleia/Lumen), copyright (c) 2026 Risuleia, MIT licensed.
+- Lumen+ additions by [Yatharth Chopra](https://github.com/yatharthchopra2424).
 
 ## License
 
-MIT — see [LICENSE](./LICENSE)
+MIT. See [LICENSE](./LICENSE). The upstream copyright notice is retained as the license requires.

@@ -58,11 +58,17 @@ pub fn notification_to_slint(
     notif: &NotificationState,
     fallback_app: &Image,
 ) -> SlintNotificationState {
+    let has_icon = notif.app_icon.as_deref().is_some_and(|p| !p.is_empty() && Path::new(p).exists());
     SlintNotificationState {
         id: SharedString::from(notif.id.to_string()),
 
         app_name: SharedString::from(&notif.app_name),
         app_icon: load_image(notif.app_icon.as_deref(), fallback_app),
+        has_icon,
+        initial: SharedString::from(
+            notif.app_name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "?".into()),
+        ),
+        hue: notif.app_name.bytes().fold(0u32, |a, b| a.wrapping_add(b as u32)) as i32,
 
         title: SharedString::from(&notif.title),
         body: SharedString::from(&notif.body),

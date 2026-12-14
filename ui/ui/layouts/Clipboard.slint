@@ -1,0 +1,60 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component Clipboard inherits VerticalLayout {
+    alignment: space-between;
+    padding: 16px;
+    spacing: 10px;
+
+    // Header
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Clipboard History";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-125;
+            font-weight: 600;
+        }
+        Text {
+            text: "Active Monitor";
+            color: #30d158;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+
+    // Preview Box
+    Rectangle {
+        height: 60px;
+        background: #1c1c1e;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: #2c2c2e;
+        
+
+        Text {
+            text: IslandData.clipboard-preview != "" ? IslandData.clipboard-preview : "No recent text copied yet. Copy any text with Ctrl+C to test.";
+            color: IslandData.clipboard-preview != "" ? Colors.text-primary : Colors.text-secondary;
+            font-size: Metrics.fs-100;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+
+    // Footer
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Holds last 20 copied entries";
+            color: Colors.text-secondary;
+            font-size: Metrics.fs-100;
+        }
+        Text {
+            text: "Win+Shift+I to toggle";
+            color: #0a84ff;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+}

@@ -3,26 +3,79 @@ import { IslandContent } from "types.slint";
 export struct MediaState {
     app-name: string,
     app-icon: image,
-
     title: string,
     artist: string,
     album: string,
-
     album-art: image,
-
     playing: bool,
-
     duration-ms: int,
 }
 
 export struct NotificationState {
     id: string,
-
     app-name: string,
     app-icon: image,
-    
+    has-icon: bool,
+    initial: string,
+    hue: int,
     title: string,
     body: string,
+}
+
+export struct VolumeState {
+    level: float,
+    muted: bool,
+}
+
+export struct BatteryState {
+    percent: int,
+    charging: bool,
+    on-battery: bool,
+}
+
+export struct WifiState {
+    connected: bool,
+    ssid: string,
+    signal: int,
+}
+
+export struct BluetoothState {
+    enabled: bool,
+    device-count: int,
+}
+
+export struct SystemState {
+    cpu-percent: float,
+    ram-used-gb: float,
+    ram-total-gb: float,
+    rx-mbps: float,
+    tx-mbps: float,
+}
+
+export struct ClipItem { title: string, meta: string }
+export struct ChatMessage { from-user: bool, text: string, has-image: bool }
+export struct TaskItem { text: string, done: bool, day: string }
+export struct CalCell { day: int, today: bool, blank: bool }
+export struct NotifItem { app: string, icon: image, has-icon: bool, initial: string, hue: int, title: string, body: string, time: string }
+
+export struct SettingsState {
+    idle-clock: bool,
+    idle-battery: bool,
+    idle-wifi: bool,
+    idle-bluetooth: bool,
+    idle-assistant: bool,
+    show-media: bool,
+    show-notifications: bool,
+    show-volume-hud: bool,
+    show-brightness-hud: bool,
+    show-clipboard: bool,
+    show-system-stats: bool,
+    show-developer: bool,
+    auto-hide-fullscreen: bool,
+    startup: bool,
+    trigger-click: bool,
+    nvidia-api-key: string,
+    nvidia-model: string,
 }
 
 export global IslandData {
@@ -32,13 +85,50 @@ export global IslandData {
     in property <bool> mic;
     in property <bool> camera;
 
-    in property <IslandContent> content;
+    in-out property <IslandContent> content;
+    in-out property <string> active-tab: "home";
 
     in property <MediaState> media;
     in property <NotificationState> notification;
 
     in property <[float]> spectrum;
     in property <int> media-position;
+
+    // Tier 1 new
+    in property <VolumeState> volume;
+    in property <BatteryState> battery;
+    in property <WifiState> wifi;
+    in property <BluetoothState> bluetooth;
+    in property <float> brightness-level;
+
+    // Tier 2 lazy
+    in property <SystemState> system;
+    in property <string> clipboard-preview: "";
+    in property <[ClipItem]> clip-list;
+    in property <[TaskItem]> tasks;
+    in property <[CalCell]> cal-cells;
+    in property <string> cal-title;
+    in property <string> cal-next;
+    in property <[NotifItem]> notif-list;
+    in property <string> date-text;
+    in property <SettingsState> settings;
+    in property <bool> ai-busy;
+    in property <string> ai-error;
+
+    in property <bool> nvidia-test-busy;
+    in property <string> nvidia-test-result;
+    in property <bool> nvidia-test-ok;
+
+    in property <[ChatMessage]> chat-messages;
+    /// "idle" | "listening" | "thinking" | "speaking"
+    in property <string> chat-state: "idle";
+    in property <string> chat-error;
+    in property <bool> chat-error-is-mic;
+
+    // Idle notch status
+    in property <string> clock-time;
+    in property <string> clock-hm;
+    in property <string> clock-ampm;
 
     callback action(name: string, payload: string);
 }

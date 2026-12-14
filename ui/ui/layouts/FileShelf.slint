@@ -1,0 +1,21 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component FileShelf inherits VerticalLayout {
+    alignment: center;
+    padding: 12px;
+
+    Text {
+        text: "📁 File Shelf";
+        color: Colors.text-secondary;
+        font-size: Metrics.fs-100;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: "Drop files here to park them";
+        color: Colors.text-primary;
+        font-size: Metrics.fs-100;
+        horizontal-alignment: center;
+    }
+}

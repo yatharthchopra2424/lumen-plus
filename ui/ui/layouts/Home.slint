@@ -1,0 +1,275 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Icon } from "../components/Icon.slint";
+import { Tile } from "../components/Tile.slint";
+import { ClockCard } from "../components/ClockCard.slint";
+
+component Panel inherits Rectangle {
+    background: #1c1c1e;
+    border-radius: 14px;
+    clip: true;
+}
+
+component DayTag inherits Rectangle {
+    in property <string> day;
+    property <bool> today: day.to-lowercase() == "today";
+    property <bool> tomorrow: day.to-lowercase() == "tomorrow";
+    visible: day != "";
+    width: root.visible ? txt.width + 12px : 0px;
+    height: 15px;
+    border-radius: 7.5px;
+    background: today ? #2f7bff33 : (tomorrow ? #bf5af233 : #ffffff14);
+    txt := Text {
+        x: 6px;
+        text: root.day;
+        color: root.today ? #6ba6ff : (root.tomorrow ? #d59bff : Colors.text-tertiary);
+        font-size: 6.5pt;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+}
+
+component TaskRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> done;
+    in property <string> day;
+    callback toggled();
+    callback removed();
+    height: 24px;
+    HorizontalLayout {
+        spacing: 7px;
+        Rectangle {
+            width: 13px;
+            height: 13px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3.5px;
+            border-width: root.done ? 0px : 1.2px;
+            border-color: Colors.text-tertiary;
+            background: root.done ? Colors.blue : transparent;
+            animate background { duration: 120ms; }
+            Icon { glyph: root.done ? "\u{E73E}" : ""; size: 8px; color: #fff; }
+            TouchArea { clicked => { root.toggled(); } }
+        }
+        Text {
+            text: root.text;
+            overflow: elide;
+            vertical-alignment: center;
+            font-size: 7.5pt;
+            color: root.done ? Colors.text-tertiary : Colors.text-primary;
+            horizontal-stretch: 1;
+        }
+        DayTag { day: root.day; y: (parent.height - self.height) / 2; }
+        Rectangle {
+            width: 14px;
+            Icon { glyph: "\u{E711}"; size: 8px; color: Colors.text-tertiary; }
+            TouchArea { clicked => { root.removed(); } }
+        }
+    }
+}
+
+export component Home inherits VerticalLayout {
+    spacing: 8px;
+    property <bool> ai-open: false;
+
+    ClockCard {}
+
+    // Tasks — full width, with a lightweight text-timeline (day tag per item) instead of a
+    // full calendar grid.
+    Panel {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 10px;
+            spacing: 6px;
+
+            HorizontalLayout {
+                height: 20px;
+                Text { text: "Tasks"; color: Colors.text-primary; font-size: 8pt; font-weight: 700; vertical-alignment: center; }
+                Rectangle {}
+                Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    background: ai-ta.has-hover ? #bf5af233 : transparent;
+                    Icon { glyph: "\u{E945}"; size: 10px; color: #bf5af2; }
+                    ai-ta := TouchArea { clicked => { root.ai-open = !root.ai-open; } }
+                }
+                Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    background: add-ta.has-hover ? #ffffff1c : transparent;
+                    Icon { glyph: adding.visible ? "\u{E711}" : "\u{E710}"; size: 10px; color: Colors.text-secondary; }
+                    add-ta := TouchArea { clicked => { adding.visible = !adding.visible; if (adding.visible) { new-task.focus(); } } }
+                }
+            }
+
+            adding := Rectangle {
+                visible: false;
+                height: self.visible ? 24px : 0px;
+                background: #ffffff12;
+                border-radius: 8px;
+                new-task := TextInput {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    font-size: 8pt;
+                    color: Colors.text-primary;
+                    single-line: true;
+                    vertical-alignment: center;
+                    accepted => {
+                        if (self.text != "") { IslandData.action("task-add", self.text); }
+                        self.text = "";
+                        adding.visible = false;
+                    }
+                }
+            }
+
+            // AI import overlay: paste notes, get them turned into tasks. Nothing is sent
+            // anywhere until "Organize" is pressed.
+            if root.ai-open: Rectangle {
+                height: 130px;
+                background: #ffffff12;
+                border-radius: 10px;
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 6px;
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: #00000040;
+                        border-radius: 7px;
+                        Flickable {
+                            width: parent.width;
+                            height: parent.height;
+                            paste-box := TextInput {
+                                x: 7px;
+                                y: 5px;
+                                width: parent.width - 14px;
+                                font-size: 7.5pt;
+                                color: Colors.text-primary;
+                                single-line: false;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if paste-box.text == "": Text {
+                            x: 7px;
+                            y: 5px;
+                            text: "Paste your notes, a brain dump, or today's schedule…";
+                            color: Colors.text-tertiary;
+                            font-size: 7.5pt;
+                            wrap: word-wrap;
+                            width: parent.width - 14px;
+                        }
+                    }
+                    if IslandData.ai-error != "": Text {
+                        text: IslandData.ai-error;
+                        color: Colors.red;
+                        font-size: 6.5pt;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        height: 22px;
+                        spacing: 6px;
+                        alignment: end;
+                        Rectangle {
+                            width: 56px;
+                            border-radius: 8px;
+                            background: cancel-ta.has-hover ? #ffffff26 : #ffffff14;
+                            Text { text: "Cancel"; color: Colors.text-secondary; font-size: 7pt; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                            cancel-ta := TouchArea { clicked => { root.ai-open = false; paste-box.text = ""; } }
+                        }
+                        Rectangle {
+                            width: 100px;
+                            border-radius: 8px;
+                            background: IslandData.ai-busy ? #bf5af255 : (organize-ta.has-hover ? #bf5af2dd : #bf5af2);
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                Icon { glyph: "\u{E945}"; size: 8px; color: #fff; }
+                                Text {
+                                    text: IslandData.ai-busy ? "Organizing…" : "Organize";
+                                    color: #fff;
+                                    font-size: 7pt;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            organize-ta := TouchArea {
+                                clicked => {
+                                    if (!IslandData.ai-busy && paste-box.text != "") {
+                                        IslandData.action("ai-organize", paste-box.text);
+                                        paste-box.text = "";
+                                        root.ai-open = false;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if IslandData.tasks.length == 0 && !adding.visible && !root.ai-open: Text {
+                text: "No tasks. Tap + to add one, or the sparkle to organize pasted notes with AI.";
+                color: Colors.text-tertiary;
+                font-size: 7.5pt;
+                wrap: word-wrap;
+                vertical-stretch: 1;
+                vertical-alignment: center;
+            }
+            if IslandData.tasks.length > 0: Flickable {
+                vertical-stretch: 1;
+                viewport-height: IslandData.tasks.length * 24px;
+                for t[i] in IslandData.tasks: TaskRow {
+                    y: i * 24px;
+                    width: parent.width;
+                    text: t.text;
+                    done: t.done;
+                    day: t.day;
+                    toggled => { IslandData.action("task-toggle", "" + i); }
+                    removed => { IslandData.action("task-del", "" + i); }
+                }
+            }
+        }
+    }
+
+    // App shortcuts (2x2) + quick actions (3x2)
+    HorizontalLayout {
+        spacing: 8px;
+        height: 82px;
+
+        Rectangle {
+            width: 170px;
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Tile { glyph: "\u{E8EF}"; label: "Calculator"; clicked => { IslandData.action("launch", "calc"); } }
+                    Tile { glyph: "\u{E70F}"; label: "Notepad"; clicked => { IslandData.action("launch", "notepad"); } }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Tile { glyph: "\u{E8B7}"; label: "Explorer"; clicked => { IslandData.action("launch", "explorer"); } }
+                    Tile { glyph: "\u{E756}"; label: "Terminal"; clicked => { IslandData.action("launch", "wt"); } }
+                }
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Tile { glyph: "\u{E72E}"; label: "Lock"; clicked => { IslandData.action("quick", "lock"); } }
+                    Tile { glyph: "\u{E708}"; label: "Sleep"; clicked => { IslandData.action("quick", "sleep"); } }
+                    Tile { glyph: IslandData.volume.muted ? "\u{E74F}" : "\u{E767}"; label: IslandData.volume.muted ? "Unmute" : "Mute"; clicked => { IslandData.action("quick", "mute"); } }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Tile { glyph: "\u{E70F}"; label: "Snip"; clicked => { IslandData.action("quick", "snip"); } }
+                    Tile { glyph: "\u{E9D9}"; label: "Task Mgr"; clicked => { IslandData.action("quick", "taskmgr"); } }
+                    Tile { glyph: "\u{E713}"; label: "Settings"; clicked => { IslandData.action("open-tab", "settings"); } }
+                }
+            }
+        }
+    }
+}

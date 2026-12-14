@@ -1,0 +1,17 @@
+import { Colors } from "../theme/Colors.slint";
+
+export component Bar inherits Rectangle {
+    in property <float> value; // 0..1
+    in property <color> fill: Colors.blue;
+    height: 6px;
+    border-radius: 3px;
+    background: Colors.track;
+    Rectangle {
+        x: 0;
+        width: parent.width * Math.min(1.0, Math.max(0.0, root.value));
+        height: parent.height;
+        border-radius: 3px;
+        background: root.fill;
+        animate width { duration: 250ms; easing: ease-out; }
+    }
+}

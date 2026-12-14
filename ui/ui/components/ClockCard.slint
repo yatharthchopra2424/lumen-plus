@@ -1,0 +1,31 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+
+// Big bold time + tracked-caps weekday/date, card-style (matches the "Ghostly"-style
+// dynamic-island clock reference: huge time on top, small letter-spaced date below).
+export component ClockCard inherits Rectangle {
+    background: #1c1c1e;
+    border-radius: 14px;
+    height: 64px;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: IslandData.clock-hm;
+            color: #fff;
+            font-size: 22pt;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: IslandData.date-text.to-uppercase();
+            color: Colors.text-tertiary;
+            font-size: 7pt;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            horizontal-alignment: center;
+        }
+    }
+}

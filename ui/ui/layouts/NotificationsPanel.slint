@@ -1,0 +1,61 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { AppIcon } from "../components/AppIcon.slint";
+
+export component NotificationsPanel inherits VerticalLayout {
+    spacing: 6px;
+    HorizontalLayout {
+        height: 20px;
+        Text { text: "Notifications"; color: Colors.text-primary; font-size: 9pt; font-weight: 700; vertical-alignment: center; }
+        Rectangle {}
+        Rectangle {
+            width: 44px;
+            border-radius: 8px;
+            background: clear-ta.has-hover ? #ffffff26 : #ffffff14;
+            animate background { duration: 120ms; }
+            Text { text: "Clear"; color: Colors.text-secondary; font-size: 7.5pt; horizontal-alignment: center; vertical-alignment: center; }
+            clear-ta := TouchArea { clicked => { IslandData.action("notif-clear", ""); } }
+        }
+    }
+    if IslandData.notif-list.length == 0: Rectangle {
+        vertical-stretch: 1;
+        background: #ffffff0d;
+        border-radius: 14px;
+        Text {
+            text: "You're all caught up.";
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: Colors.text-tertiary;
+            font-size: 8pt;
+        }
+    }
+    if IslandData.notif-list.length > 0: Flickable {
+        vertical-stretch: 1;
+        viewport-height: IslandData.notif-list.length * 50px;
+        for n[i] in IslandData.notif-list: Rectangle {
+            y: i * 50px;
+            height: 46px;
+            background: #ffffff0d;
+            border-radius: 12px;
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 10px;
+                AppIcon {
+                    source: n.icon;
+                    has-icon: n.has-icon;
+                    fallback-letter: n.initial;
+                    hue: n.hue;
+                    size: 30px;
+                    y: (parent.height - self.height) / 2;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 1px;
+                    Text { text: n.title; overflow: elide; color: Colors.text-primary; font-size: 8pt; font-weight: 600; }
+                    Text { text: n.body; overflow: elide; color: Colors.text-secondary; font-size: 7pt; }
+                }
+                Text { text: n.time; color: Colors.text-tertiary; font-size: 6.5pt; width: 34px; horizontal-alignment: right; vertical-alignment: top; }
+            }
+        }
+    }
+}

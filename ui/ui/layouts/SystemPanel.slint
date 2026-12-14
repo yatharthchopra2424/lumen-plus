@@ -1,0 +1,82 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Icon } from "../components/Icon.slint";
+import { Ring } from "../components/Ring.slint";
+
+component Stat inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <string> value;
+    in property <string> sub;
+    in property <float> ratio;
+    in property <color> tint;
+    background: #1c1c1e;
+    border-radius: 16px;
+
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 14px;
+        Ring { value: root.ratio; fill: root.tint; text: root.value; y: (parent.height - self.height) / 2; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 5px;
+                Icon { glyph: root.glyph; size: 11px; color: root.tint; width: 14px; }
+                Text { text: root.label; color: Colors.text-secondary; font-size: 8pt; font-weight: 700; vertical-alignment: center; }
+            }
+            Text { text: root.sub; color: Colors.text-tertiary; font-size: 8pt; overflow: elide; }
+        }
+    }
+}
+
+component Speed inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <string> value;
+    in property <color> tint;
+    background: #1c1c1e;
+    border-radius: 14px;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 10px;
+        Icon { glyph: root.glyph; size: 13px; color: root.tint; width: 16px; }
+        VerticalLayout {
+            alignment: center;
+            Text { text: root.label; color: Colors.text-tertiary; font-size: 7pt; font-weight: 700; }
+            Text { text: root.value; color: Colors.text-primary; font-size: 10.5pt; font-weight: 700; }
+        }
+    }
+}
+
+export component SystemPanel inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 8px;
+        vertical-stretch: 1;
+        Stat {
+            glyph: "\u{E950}";
+            label: "Processor";
+            value: Math.round(IslandData.system.cpu-percent) + "%";
+            sub: IslandData.system.cpu-percent > 80 ? "Heavy load" : (IslandData.system.cpu-percent > 40 ? "Moderate load" : "Running cool");
+            ratio: IslandData.system.cpu-percent / 100.0;
+            tint: IslandData.system.cpu-percent > 80 ? Colors.red : Colors.purple;
+        }
+        Stat {
+            glyph: "\u{E964}";
+            label: "Memory";
+            value: Math.round(IslandData.system.ram-total-gb > 0 ? IslandData.system.ram-used-gb / IslandData.system.ram-total-gb * 100 : 0) + "%";
+            sub: Math.round(IslandData.system.ram-used-gb * 10) / 10 + " of " + Math.round(IslandData.system.ram-total-gb * 10) / 10 + " GB";
+            ratio: IslandData.system.ram-total-gb > 0 ? IslandData.system.ram-used-gb / IslandData.system.ram-total-gb : 0.0;
+            tint: Colors.teal;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        height: 54px;
+        Speed { glyph: "\u{E896}"; label: "DOWNLOAD"; value: Math.round(IslandData.system.rx-mbps * 100) / 100 + " MB/s"; tint: Colors.green; }
+        Speed { glyph: "\u{E898}"; label: "UPLOAD"; value: Math.round(IslandData.system.tx-mbps * 100) / 100 + " MB/s"; tint: Colors.blue; }
+    }
+}

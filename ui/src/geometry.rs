@@ -1,5 +1,5 @@
-pub const SHELL_WIDTH: i32 = 600;
-pub const SHELL_HEIGHT: i32 = 300;
+pub const SHELL_WIDTH: i32 = 960;
+pub const SHELL_HEIGHT: i32 = 560;
 
 #[derive(Debug, Clone, Copy)]
 pub struct IslandBounds {

@@ -1,0 +1,111 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component System inherits VerticalLayout {
+    alignment: space-between;
+    padding: 14px;
+    spacing: 10px;
+
+    // Header: Title & Status
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "System Monitor";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-125;
+            font-weight: 600;
+        }
+        Text {
+            text: "Windows 11 Live";
+            color: #30d158;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+
+    // CPU Bar
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: "CPU Load";
+                color: Colors.text-secondary;
+                font-size: Metrics.fs-100;
+            }
+            Text {
+                text: Math.round(IslandData.system.cpu-percent) + "%";
+                color: IslandData.system.cpu-percent > 80 ? #ff453a : Colors.text-primary;
+                font-size: Metrics.fs-100;
+                font-weight: 600;
+            }
+        }
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: #2c2c2e;
+            Rectangle {
+                x: 0;
+                height: parent.height;
+                width: parent.width * (Math.min(100.0, Math.max(0.0, IslandData.system.cpu-percent)) / 100.0);
+                border-radius: 3px;
+                background: IslandData.system.cpu-percent > 80 ? #ff453a : #0a84ff;
+            }
+        }
+    }
+
+    // RAM Bar
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: "Memory (RAM)";
+                color: Colors.text-secondary;
+                font-size: Metrics.fs-100;
+            }
+            Text {
+                text: Math.round(IslandData.system.ram-used-gb * 10) / 10 + " / " + Math.round(IslandData.system.ram-total-gb * 10) / 10 + " GB";
+                color: Colors.text-primary;
+                font-size: Metrics.fs-100;
+                font-weight: 600;
+            }
+        }
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: #2c2c2e;
+            Rectangle {
+                x: 0;
+                height: parent.height;
+                width: parent.width * (IslandData.system.ram-total-gb > 0 ? Math.min(1.0, IslandData.system.ram-used-gb / IslandData.system.ram-total-gb) : 0.0);
+                border-radius: 3px;
+                background: #bf5af2;
+            }
+        }
+    }
+
+    // Network Speeds
+    HorizontalLayout {
+        alignment: space-between;
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: "Down: " + Math.round(IslandData.system.rx-mbps * 10) / 10 + " MB/s";
+                color: #30d158;
+                font-size: Metrics.fs-100;
+                font-weight: 500;
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: "Up: " + Math.round(IslandData.system.tx-mbps * 10) / 10 + " MB/s";
+                color: #0a84ff;
+                font-size: Metrics.fs-100;
+                font-weight: 500;
+            }
+        }
+    }
+}

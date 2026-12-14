@@ -6,6 +6,21 @@ import { IslandData } from "global.slint";
 import { Idle } from "layouts/Idle.slint";
 import { Media } from "layouts/Media.slint";
 import { Notification } from "layouts/Notification.slint";
+import { Volume } from "layouts/Volume.slint";
+import { Brightness } from "layouts/Brightness.slint";
+import { Battery } from "layouts/Battery.slint";
+import { Clipboard } from "layouts/Clipboard.slint";
+import { System } from "layouts/System.slint";
+import { Developer } from "layouts/Developer.slint";
+import { FileShelf } from "layouts/FileShelf.slint";
+import { Home } from "layouts/Home.slint";
+import { SystemPanel } from "layouts/SystemPanel.slint";
+import { ClipboardPanel } from "layouts/ClipboardPanel.slint";
+import { Settings } from "layouts/Settings.slint";
+import { NotificationsPanel } from "layouts/NotificationsPanel.slint";
+import { ChatPanel } from "layouts/ChatPanel.slint";
+import { TabButton } from "components/TabButton.slint";
+import { Icon } from "components/Icon.slint";
 
 export component Island inherits Rectangle {
     in property <IslandContent> content: IslandData.content;
@@ -30,61 +45,60 @@ export component Island inherits Rectangle {
         IslandData.collapsed = collapsed;
     }
     
-    y: root.has-active-content 
-        ? (IslandData.expanded || ta.has-hover || !root.timer-expired)
-            ? ((IslandData.mic || IslandData.camera) && content == IslandContent.Idle ? 0 : root.y-anchor - 8px)
-            : -(root.height - 8px)
-        : root.y-anchor - 8px;
+    y: root.y-anchor - 8px;
 
     animate width, height {
-        duration: 500ms;
-        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+        duration: 380ms;
+        easing: cubic-bezier(0.32, 1.28, 0.5, 1.0);
     }
 
     animate y {
-        duration: 400ms;
+        duration: 300ms;
         easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
     }
 
     visibility-timer := Timer {
-        interval: 4000ms;
+        interval: 3500ms;
         triggered => {
             if (!ta.has-hover && !IslandData.expanded) {
                 root.timer-expired = true;
                 self.running = false;
+                if (root.content == IslandContent.Volume || root.content == IslandContent.Brightness) {
+                    IslandData.action("reset-idle", "");
+                }
             }
         }
     }
 
     notification-timer := Timer {
-        interval: 3000ms;
+        interval: 4000ms;
         triggered => {
             if (content == IslandContent.Notification && !IslandData.expanded) {
                 IslandData.action("dismiss-notification", IslandData.notification.id);
             }
-
             self.running = false;
         }
     }
 
     content-switch-timer := Timer {
-        interval: 400ms;
+        interval: 200ms;
         triggered => {
             root.displayed-content = root.content;
-            self.running = true;
+            self.running = false;
         }
     }
 
     changed content => {
         content-switch-timer.running = true;
         
-        if (has-active-content == true && root.content == IslandContent.Idle) {
-            IslandData.action("expand", "false");
+        if (root.content == IslandContent.Volume || root.content == IslandContent.Brightness) {
+            root.timer-expired = false;
+            visibility-timer.running = true;
         }
     }
 
     animation-guard-timer := Timer {
-        interval: 550ms;
+        interval: 400ms;
         triggered => {
             root.is-animating = false;
             self.running = false;
@@ -101,36 +115,21 @@ export component Island inherits Rectangle {
         animation-guard-timer.running = true;
     }
 
-    private property <int> state-trigger: 
-        (root.content == IslandContent.Idle ? 0 : root.content == IslandContent.Media ? 1 : 2)
-        + (IslandData.mic ? 10 : 0)
-        + (IslandData.camera ? 20 : 0)
-        + (IslandData.expanded ? 40 : 0)
-        + (Math.round(IslandData.notification.id.to-float()));
-
-    changed state-trigger => {
-        if (IslandData.expanded) {
-            visibility-timer.running = false;
-            root.timer-expired = false;
-        } else if (root.has-active-content) {
-            visibility-timer.running = true;
-            root.timer-expired = false;
-        } else {
-            visibility-timer.running = false;
-            root.timer-expired = true;
-        }
-
-        if (content == IslandContent.Notification && !IslandData.expanded) {
-            notification-timer.running = true;
-        } else {
-            notification-timer.running = false;
-        }
+    private property <string> tab: IslandData.active-tab;
+    private property <bool> exp: IslandData.expanded;
+    private property <bool> body-in: true;
+    changed tab => { root.body-in = false; fade-timer.running = true; }
+    changed exp => { root.body-in = false; fade-timer.running = true; }
+    fade-timer := Timer {
+        interval: 40ms;
+        running: false;
+        triggered => { root.body-in = true; self.running = false; }
     }
 
     island := Rectangle {
         width: parent.width;
-        height: parent.height - 8px;
-        y: 8px;
+        height: parent.height - 8px + radius;
+        y: -radius;
 
         background: Colors.island-bg;
         border-color: Colors.island-border;
@@ -144,60 +143,89 @@ export component Island inherits Rectangle {
 
         clip: true;
 
-        HorizontalLayout {
-            opacity: is-animating ? 0 : 1;
-
+        if !IslandData.expanded: HorizontalLayout {
+            y: root.radius;
             width: parent.width;
-            height: parent.height;
-            
-            padding-left: 1.5rem;
-            padding-right: 1.5rem;
-            padding-top: IslandData.expanded ? 1.5rem : 0.8rem;
-            padding-bottom: IslandData.expanded ? 1.5rem : 0.8rem;
-    
-            spacing: 1.5rem;
+            height: parent.height - root.radius;
+            padding: 0px;
 
-            animate opacity {
-                duration: 150ms;
+            if displayed-content == IslandContent.Idle: Idle {}
+            if displayed-content == IslandContent.Volume: Volume {}
+            if displayed-content == IslandContent.Brightness: Brightness {}
+            if displayed-content == IslandContent.Notification: Notification {}
+            if displayed-content == IslandContent.Media: Media {}
+            if displayed-content == IslandContent.Battery: Battery {}
+            if displayed-content == IslandContent.System: System {}
+            if displayed-content == IslandContent.Clipboard: Clipboard {}
+            if displayed-content == IslandContent.Developer: Developer {}
+        }
+
+        if IslandData.expanded: VerticalLayout {
+            y: root.radius;
+            width: parent.width;
+            height: parent.height - root.radius;
+            padding: 10px;
+            padding-top: 8px;
+            spacing: 8px;
+
+            // Header: icon tabs (left) · live CPU/RAM readout + settings (right)
+            HorizontalLayout {
+                height: 26px;
+                spacing: 2px;
+                TabButton { glyph: "\u{E80A}"; tint: Colors.blue; active: IslandData.active-tab == "home"; clicked => { IslandData.active-tab = "home"; } }
+                TabButton { glyph: "\u{E8D6}"; tint: Colors.pink; active: IslandData.active-tab == "media"; clicked => { IslandData.active-tab = "media"; } }
+                TabButton { glyph: "\u{E8C8}"; tint: Colors.teal; active: IslandData.active-tab == "clipboard"; clicked => { IslandData.active-tab = "clipboard"; } }
+                TabButton { glyph: "\u{EA8F}"; tint: Colors.orange; active: IslandData.active-tab == "notifs"; clicked => { IslandData.active-tab = "notifs"; } }
+                TabButton { glyph: "\u{E950}"; tint: Colors.green; active: IslandData.active-tab == "system"; clicked => { IslandData.active-tab = "system"; } }
+                TabButton { glyph: "\u{E99A}"; tint: Colors.purple; active: IslandData.active-tab == "chat"; clicked => { IslandData.active-tab = "chat"; } }
+                if IslandData.settings.show-developer: TabButton { glyph: "\u{E943}"; tint: Colors.purple; active: IslandData.active-tab == "dev"; clicked => { IslandData.active-tab = "dev"; } }
+                Rectangle {}
+                Text {
+                    text: "CPU " + Math.round(IslandData.system.cpu-percent) + "%   RAM " + Math.round(IslandData.system.ram-used-gb) + "GB";
+                    color: Colors.text-secondary;
+                    font-size: 7.5pt;
+                    vertical-alignment: center;
+                }
+                TabButton { glyph: "\u{E713}"; tint: Colors.text-primary; active: IslandData.active-tab == "settings"; clicked => { IslandData.active-tab = "settings"; } }
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: close-ta.has-hover ? Colors.surface-strong : transparent;
+                    animate background { duration: 150ms; }
+                    Icon { glyph: "\u{E711}"; size: 10px; color: Colors.text-secondary; }
+                    close-ta := TouchArea { clicked => { IslandData.action("expand", "false"); } }
+                }
             }
-    
-            if !is-animating && displayed-content == IslandContent.Idle: Idle {}
-            if !is-animating && displayed-content == IslandContent.Media: Media {}
-            if !is-animating && displayed-content == IslandContent.Notification: Notification {}
-        
-            if !is-animating && !IslandData.expanded && (IslandData.mic || IslandData.camera): IndicatorLayer {}
+
+            // Active panel only — nothing else is instantiated
+            Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                opacity: root.body-in ? 1.0 : 0.0;
+                animate opacity { duration: root.body-in ? 220ms : 0ms; easing: ease-out; }
+
+                if IslandData.active-tab == "home": Home {}
+                if IslandData.active-tab == "media": Media {}
+                if IslandData.active-tab == "system": SystemPanel {}
+                if IslandData.active-tab == "clipboard": ClipboardPanel {}
+                if IslandData.active-tab == "notifs": NotificationsPanel {}
+                if IslandData.active-tab == "chat": ChatPanel {}
+                if IslandData.active-tab == "dev": Developer {}
+                if IslandData.active-tab == "settings": Settings {}
+            }
         }
     }
 
+    // TouchArea over island when NOT expanded to allow clicking the notch to open
     ta := TouchArea {
         width: parent.width;
         height: parent.height;
         z: 0;
 
-        changed has-hover => {
-            if (!self.has-hover && root.has-active-content && !IslandData.expanded) {
-                root.timer-expired = true;
-                visibility-timer.running = false;
-            }
-        }
-
         clicked => {
-            if (root.content != IslandContent.Idle) {
+            if (!IslandData.expanded) {
                 IslandData.action("expand", "true");
-            }
-        }
-    }
-    
-    fs := FocusScope {
-        width: parent.width;
-        height: parent.height;
-        
-        focus-changed-event(_) => {
-            if (!self.has-focus && IslandData.expanded) {
-                IslandData.action("expand", "false");
-                if (content == IslandContent.Notification) {
-                    IslandData.action("dismiss-notification", IslandData.notification.id);   
-                }
             }
         }
     }

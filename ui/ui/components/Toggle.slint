@@ -1,0 +1,22 @@
+import { Colors } from "../theme/Colors.slint";
+
+export component Toggle inherits Rectangle {
+    in property <bool> checked;
+    callback toggled();
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: checked ? #2f7bff : #3a3a3c;
+    animate background { duration: 150ms; }
+
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        y: 2px;
+        x: root.checked ? parent.width - self.width - 2px : 2px;
+        background: #fff;
+        animate x { duration: 150ms; easing: ease-out; }
+    }
+    TouchArea { clicked => { root.toggled(); } }
+}

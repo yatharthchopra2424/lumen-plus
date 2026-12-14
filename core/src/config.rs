@@ -74,6 +74,8 @@ pub struct LumenConfig {
     pub idle_wifi: bool,
     #[serde(default)]
     pub idle_bluetooth: bool,
+    #[serde(default = "default_true")]
+    pub idle_assistant: bool,
 
     // --- Tier 1 always-on features ---
     #[serde(default = "default_true")]
@@ -122,6 +124,13 @@ pub struct LumenConfig {
     #[serde(default)]
     pub show_developer: bool,
 
+    // --- AI task organizer (NVIDIA NIM). Not a background service: only called when
+    // the user pastes text and asks for it. ---
+    #[serde(default)]
+    pub nvidia_api_key: String,
+    #[serde(default = "default_nvidia_model")]
+    pub nvidia_model: String,
+
     // --- System ---
     #[serde(default = "default_true")]
     pub auto_hide_fullscreen: bool,
@@ -145,6 +154,7 @@ fn u5() -> u64 { 5 }
 fn u250() -> u64 { 250 }
 fn u1800() -> u64 { 1800 }
 fn default_hotkey() -> String { "Win+Shift+I".to_string() }
+fn default_nvidia_model() -> String { "nvidia/nemotron-3-super-120b-a12b".to_string() }
 
 // ---------------------------------------------------------------------------
 // Load / save

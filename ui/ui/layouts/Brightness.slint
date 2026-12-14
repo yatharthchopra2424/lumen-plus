@@ -1,0 +1,60 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component Brightness inherits HorizontalLayout {
+    alignment: space-between;
+    padding-left: 16px;
+    padding-right: 16px;
+    spacing: 12px;
+
+    // Vector Sun Icon
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: #ffd60a;
+        y: (parent.height - self.height) / 2;
+
+        // Inner core
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: #ff9f0a;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    // Slider bar
+    VerticalLayout {
+        alignment: center;
+        y: (parent.height - self.height) / 2;
+        horizontal-stretch: 1;
+
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: #2c2c2e;
+
+            Rectangle {
+                x: 0;
+                height: parent.height;
+                width: parent.width * (Math.min(100.0, Math.max(0.0, IslandData.brightness-level)) / 100.0);
+                border-radius: 3px;
+                background: #ffd60a;
+            }
+        }
+    }
+
+    // Percent text
+    Text {
+        text: Math.round(IslandData.brightness-level) + "%";
+        color: Colors.text-secondary;
+        font-size: Metrics.fs-100;
+        vertical-alignment: center;
+        font-weight: 500;
+        y: (parent.height - self.height) / 2;
+    }
+}

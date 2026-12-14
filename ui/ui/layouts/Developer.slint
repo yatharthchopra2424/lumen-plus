@@ -1,0 +1,67 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component Developer inherits VerticalLayout {
+    alignment: space-between;
+    padding: 16px;
+    spacing: 10px;
+
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Developer Suite";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-125;
+            font-weight: 600;
+        }
+        Text {
+            text: "Ready";
+            color: #30d158;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+
+    Rectangle {
+        height: 60px;
+        background: #1c1c1e;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: #2c2c2e;
+        
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text {
+                text: "GitHub CI: All checks passing";
+                color: #30d158;
+                font-size: Metrics.fs-100;
+                font-weight: 500;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Local Build: Lumen+ Release v0.3.0 Ready";
+                color: Colors.text-secondary;
+                font-size: Metrics.fs-100;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Pomodoro: 25:00";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-100;
+            font-weight: 600;
+        }
+        Text {
+            text: "Zero background CPU";
+            color: Colors.text-secondary;
+            font-size: Metrics.fs-100;
+        }
+    }
+}

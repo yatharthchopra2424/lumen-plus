@@ -1,0 +1,20 @@
+import { Colors } from "../theme/Colors.slint";
+import { Icon } from "Icon.slint";
+
+export component TabButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> active;
+    in property <color> tint: Colors.blue;
+    callback clicked();
+    width: 34px;
+    height: 26px;
+    border-radius: 13px;
+    background: active ? #ffffff2e : (ta.has-hover ? #ffffff14 : transparent);
+    animate background { duration: 150ms; }
+    Icon {
+        glyph: root.glyph;
+        size: 13px;
+        color: root.active ? #ffffff : #ffffffb3;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}

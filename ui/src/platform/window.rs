@@ -1,5 +1,5 @@
 use std::{
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex, OnceLock, atomic::{AtomicBool, Ordering}},
     time::Duration,
 };
 
@@ -31,6 +31,9 @@ use crate::{
     },
     state::{ContentState, IslandState},
 };
+
+/// Set when the user left-clicks outside the expanded island; consumed by the UI tick.
+pub static OUTSIDE_CLICK: AtomicBool = AtomicBool::new(false);
 
 static WINDOW_HWND: OnceLock<isize> = OnceLock::new();
 
@@ -139,6 +142,7 @@ unsafe fn start_clickthrough_loop(
     let mut hidden_for_fullscreen = false;
 
     let mut z_order_tick_counter = 0u8;
+    let mut prev_down = false;
 
     timer.start(slint::TimerMode::Repeated, Duration::from_millis(16), move || {
         let fullscreen = is_foreground_fullscreen(hwnd);
@@ -188,7 +192,8 @@ unsafe fn start_clickthrough_loop(
         };
 
         let logical_bounds = state_guard.bounds();
-        let has_active =
+        let expanded = state_guard.expanded;
+        let _has_active =
             state_guard.mic || state_guard.camera || state_guard.content != ContentState::Idle;
 
         drop(state_guard);
@@ -217,11 +222,23 @@ unsafe fn start_clickthrough_loop(
         let px = mx - island_left;
         let py = my - island_top;
 
-        let inside = if !collapsed && !has_active {
+        let inside = if collapsed {
             false
         } else {
             point_inside_pill(px, py, bounds.width, bounds.height, bounds.radius)
         };
+
+        let down = unsafe {
+            windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
+                windows::Win32::UI::Input::KeyboardAndMouse::VK_LBUTTON.0 as i32,
+            )
+        } as u16
+            & 0x8000
+            != 0;
+        if expanded && down && !prev_down && !inside {
+            OUTSIDE_CLICK.store(true, Ordering::Relaxed);
+        }
+        prev_down = down;
 
         unsafe {
             if inside && clickthrough_enabled {

@@ -1,0 +1,32 @@
+import { Colors } from "../theme/Colors.slint";
+
+// Consistent app-icon tile: keeps the source image's aspect ratio (never stretched/cropped
+// into a "mismatched" square) and falls back to a tinted initial when there is no icon,
+// so a missing or non-square icon never renders as a broken/clipped image.
+export component AppIcon inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-icon: true;
+    in property <string> fallback-letter: "?";
+    in property <int> hue: 0;
+    in property <length> size: 32px;
+    width: size;
+    height: size;
+    border-radius: size * 0.28;
+    clip: true;
+    background: [Colors.blue, Colors.green, Colors.orange, Colors.purple, Colors.pink, Colors.teal][Math.mod(root.hue, 6)];
+
+    if root.has-icon: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.source;
+        image-fit: contain;
+    }
+    if !root.has-icon: Text {
+        text: root.fallback-letter;
+        color: #fff;
+        font-size: root.size * 0.42;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

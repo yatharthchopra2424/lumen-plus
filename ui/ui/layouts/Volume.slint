@@ -1,0 +1,77 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component Volume inherits HorizontalLayout {
+    alignment: space-between;
+    padding-left: 16px;
+    padding-right: 16px;
+    spacing: 12px;
+
+    // Vector Speaker Icon
+    HorizontalLayout {
+        alignment: center;
+        spacing: 2px;
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        height: 14px;
+
+        // Speaker box
+        Rectangle {
+            width: 4px;
+            height: 8px;
+            border-radius: 1px;
+            background: IslandData.volume.muted ? #ff453a : Colors.text-primary;
+            y: (parent.height - self.height) / 2;
+        }
+
+        // Speaker cone
+        Rectangle {
+            width: 6px;
+            height: 12px;
+            border-radius: 1px;
+            background: IslandData.volume.muted ? #ff453a : Colors.text-primary;
+            y: (parent.height - self.height) / 2;
+        }
+
+        // Sound waves (only if not muted)
+        if !IslandData.volume.muted: Rectangle {
+            width: 3px;
+            height: 8px;
+            border-radius: 1px;
+            background: Colors.text-primary;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    // Volume level bar
+    VerticalLayout {
+        alignment: center;
+        y: (parent.height - self.height) / 2;
+        horizontal-stretch: 1;
+
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: #2c2c2e;
+
+            Rectangle {
+                x: 0;
+                height: parent.height;
+                width: parent.width * Math.min(1.0, Math.max(0.0, IslandData.volume.level));
+                border-radius: 3px;
+                background: IslandData.volume.muted ? #8e8e93 : #30d158;
+            }
+        }
+    }
+
+    // Percent text
+    Text {
+        text: IslandData.volume.muted ? "Mute" : (Math.round(IslandData.volume.level * 100) + "%");
+        color: IslandData.volume.muted ? #ff453a : Colors.text-secondary;
+        font-size: Metrics.fs-100;
+        vertical-alignment: center;
+        font-weight: 500;
+        y: (parent.height - self.height) / 2;
+    }
+}

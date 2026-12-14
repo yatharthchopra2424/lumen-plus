@@ -1,0 +1,18 @@
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Icon } from "../components/Icon.slint";
+
+export component Placeholder inherits Rectangle {
+    in property <string> glyph;
+    in property <string> title;
+    in property <string> hint;
+    background: Colors.surface;
+    border-radius: Metrics.card-radius;
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        Icon { glyph: root.glyph; size: 22px; color: Colors.text-tertiary; height: 26px; }
+        Text { text: root.title; horizontal-alignment: center; color: Colors.text-primary; font-size: Metrics.fs-100; font-weight: 600; }
+        Text { text: root.hint; horizontal-alignment: center; color: Colors.text-tertiary; font-size: Metrics.fs-caption; wrap: word-wrap; }
+    }
+}

@@ -1,10 +1,9 @@
 import { IslandData } from "../global.slint";
 import { Metrics } from "../theme/Metrics.slint";
 import { Colors } from "../theme/Colors.slint";
-import { Assets } from "../global.slint";
 import { SpectrumBars } from "../components/SpectrumBars.slint";
-import { MediaControls } from "../components/MediaControls.slint";
 import { Timeline } from "../components/Timeline.slint";
+import { Icon } from "../components/Icon.slint";
 
 component CollapsedMedia inherits HorizontalLayout {
     alignment: space-between;
@@ -29,152 +28,146 @@ component CollapsedMedia inherits HorizontalLayout {
     }
 }
 
-component ExpandedMedia inherits VerticalLayout {
-    alignment: space-between;
+component RoundButton inherits Rectangle {
+    in property <string> glyph;
+    in property <length> diameter: 30px;
+    in property <bool> outlined: false;
+    callback clicked();
+    width: diameter;
+    height: diameter;
+    border-radius: diameter / 2;
+    border-width: outlined ? 1.5px : 0px;
+    border-color: #ffffffe6;
+    background: ta.pressed ? #ffffff33 : (ta.has-hover ? #ffffff1f : transparent);
+    animate background { duration: 120ms; }
+    Icon { glyph: root.glyph; size: root.outlined ? 15px : 14px; color: #fff; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
 
-    // Header Row
+component ExpandedMedia inherits VerticalLayout {
+    spacing: 6px;
+
+    pure function pad-zero(n: int) -> string {
+        return n < 10 ? "0\{n}" : "\{n}";
+    }
+    pure function format-ms(ms: int) -> string {
+        let total-s: int = ms / 1000;
+        let s: int = Math.mod(total-s, 60);
+        let total-m: int = total-s / 60;
+        let m: int = Math.mod(total-m, 60);
+        let h: int = total-m / 60;
+        if (h > 0) {
+            return "\{h}:\{pad-zero(m)}:\{pad-zero(s)}";
+        } else {
+            return "\{m}:\{pad-zero(s)}";
+        }
+    }
+
+    // Track header
     HorizontalLayout {
-        width: parent.width;
-        alignment: start;
-        spacing: 8px;
+        spacing: 10px;
+        height: 50px;
         vertical-stretch: 0;
 
         Rectangle {
-            y: (parent.height - self.height) / 2;
-
-            height: 18px;
-            width: 18px;
-            border-radius: 2px;
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
             clip: true;
+            background: #1c1c1e;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: IslandData.media.album-art;
+            }
+        }
 
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: IslandData.media.title.is-empty ? "Unknown title" : IslandData.media.title;
+                color: Colors.text-primary;
+                font-size: 10.5pt;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: IslandData.media.artist.is-empty ? IslandData.media.app-name : IslandData.media.artist;
+                color: Colors.text-secondary;
+                font-size: 8.5pt;
+                overflow: elide;
+            }
+        }
+
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            y: 2px;
+            border-radius: 4px;
+            clip: true;
             Image {
                 width: parent.width;
                 height: parent.height;
                 source: IslandData.media.app-icon;
             }
         }
-
-        Text {
-            text: IslandData.media.app-name;
-            horizontal-alignment: left;
-            vertical-alignment: center;
-            color: Colors.text-primary;
-            font-size: Metrics.fs-100;
-            font-weight: 500;
-            overflow: elide;
-            letter-spacing: -0.2px;
-        }
     }
 
-    Rectangle {
-        clip: true;
-
-        HorizontalLayout {
-            height: parent.height;
-            spacing: 1.5rem;
-
-            Rectangle {
-                horizontal-stretch: 0;
-                width: 80px;
-                height: 80px;
-                border-radius: 16px;
-                clip: true;
-
-                Image {
-                    width: parent.width;
-                    height: parent.height;
-                    source: IslandData.media.album-art;
-                }
-            }
-
-            VerticalLayout {
-                alignment: center;
-                spacing: 4px;
-
-                Text {
-                    font-size: Metrics.fs-150;
-                    text: IslandData.media.title.is-empty ? "(unnamed title)" : IslandData.media.title;
-                    color: Colors.text-primary;
-                    font-weight: 700;
-                    horizontal-alignment: left;
-                    letter-spacing: -0.2px;
-                }
-
-                Text {
-                    font-size: Metrics.fs-120;
-                    text: IslandData.media.album.is-empty ? "(unnamed album)" : IslandData.media.album;
-                    color: Colors.text-primary;
-                    horizontal-alignment: left;
-                    letter-spacing: -0.2px;
-                }
-
-                Text {
-                    font-size: Metrics.fs-120;
-                    text: IslandData.media.artist.is-empty ? "(unnamed artist)" : IslandData.media.artist;
-                    color: Colors.text-secondary;
-                    horizontal-alignment: left;
-                    letter-spacing: -0.2px;
-                }
-            }
-        }
-    }
-
-    VerticalLayout {
-        width: parent.width;
+    // Seek row: time · bar · duration
+    HorizontalLayout {
+        spacing: 8px;
+        height: 14px;
         vertical-stretch: 0;
-        spacing: 4px;
-        alignment: center;
-
-        Rectangle {
-            width: parent.width;
-            height: media-controls.preferred-height;
-            vertical-stretch: 0;
-
-            pure function pad-zero(n: int) -> string {
-                return n < 10 ? "0\{n}" : "\{n}";
-            }
-
-            pure function format-ms(ms: int) -> string {
-                let total-s: int = ms / 1000;
-                let s: int = Math.mod(total-s, 60);
-                let total-m: int = total-s / 60;
-                let m: int = Math.mod(total-m, 60);
-                let h: int = total-m / 60;
-
-                if (h > 0) {
-                    return "\{h}:\{pad-zero(m)}:\{pad-zero(s)}";
-                } else {
-                    return "\{m}:\{pad-zero(s)}";
-                }
-            }
-
-            Text {
-                x: 0;
-                y: parent.height - self.height;
-                text: format-ms(IslandData.media-position);
-                font-size: Metrics.fs-100;
-                color: Colors.text-secondary;
-                letter-spacing: -0.2px;
-                vertical-alignment: bottom;
-                horizontal-alignment: left;
-            }
-
-            media-controls := MediaControls {}
-
-            Text {
-                x: parent.width - self.width;
-                y: parent.height - self.height;
-                text: format-ms(IslandData.media.duration-ms);
-                font-size: Metrics.fs-100;
-                color: Colors.text-secondary;
-                letter-spacing: -0.2px;
-                vertical-alignment: bottom;
-                horizontal-alignment: right;
-            }
+        Text {
+            width: 32px;
+            text: format-ms(IslandData.media-position);
+            color: Colors.text-tertiary;
+            font-size: 7pt;
+            vertical-alignment: center;
         }
-
         Timeline {
-            width: parent.width;
+            horizontal-stretch: 1;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            width: 32px;
+            text: format-ms(IslandData.media.duration-ms);
+            color: Colors.text-tertiary;
+            font-size: 7pt;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+
+    // Transport controls
+    HorizontalLayout {
+        alignment: center;
+        spacing: 22px;
+        height: 42px;
+        vertical-stretch: 0;
+        RoundButton { glyph: "\u{E892}"; clicked => { IslandData.action("previous", ""); } y: (parent.height - self.height) / 2; }
+        RoundButton {
+            glyph: IslandData.media.playing ? "\u{E769}" : "\u{E768}";
+            diameter: 38px;
+            outlined: true;
+            clicked => { IslandData.action("toggle-playback", ""); }
+            y: (parent.height - self.height) / 2;
+        }
+        RoundButton { glyph: "\u{E893}"; clicked => { IslandData.action("next", ""); } y: (parent.height - self.height) / 2; }
+    }
+
+    // Visualizer along the bottom edge
+    HorizontalLayout {
+        alignment: space-between;
+        height: 26px;
+        vertical-stretch: 1;
+        for band[i] in IslandData.spectrum: Rectangle {
+            width: 3px;
+            height: max(2px, band * 26px);
+            y: parent.height - self.height;
+            border-radius: 1.5px;
+            background: #ffffff59;
         }
     }
 }

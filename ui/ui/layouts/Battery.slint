@@ -1,0 +1,75 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+
+export component Battery inherits VerticalLayout {
+    alignment: space-between;
+    padding: 16px;
+    spacing: 12px;
+
+    // Header
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Battery & Power";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-125;
+            font-weight: 600;
+        }
+        Text {
+            text: IslandData.battery.charging ? "Fast Charging" : (IslandData.battery.on-battery ? "On Battery" : "AC Power");
+            color: IslandData.battery.charging ? #ffd60a : Colors.text-secondary;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+
+    // Large Center Percentage & Graphic
+    HorizontalLayout {
+        alignment: center;
+        spacing: 16px;
+
+        // Big Battery Gauge
+        Rectangle {
+            width: 50px;
+            height: 24px;
+            border-radius: 6px;
+            border-width: 2px;
+            border-color: IslandData.battery.charging ? #ffd60a : (IslandData.battery.percent <= 20 ? #ff453a : #8e8e93);
+            background: #1c1c1e;
+
+            Rectangle {
+                x: 3px;
+                y: 3px;
+                height: parent.height - 6px;
+                width: Math.max(4px, (parent.width - 6px) * (Math.min(100, Math.max(0, IslandData.battery.percent)) / 100));
+                border-radius: 3px;
+                background: IslandData.battery.charging ? #ffd60a : (IslandData.battery.percent <= 20 ? #ff453a : #30d158);
+            }
+        }
+
+        Text {
+            text: IslandData.battery.percent + "%";
+            color: Colors.text-primary;
+            font-size: Metrics.fs-150;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+
+    // Health / Details
+    HorizontalLayout {
+        alignment: space-between;
+        Text {
+            text: "Power Mode: Optimized";
+            color: Colors.text-secondary;
+            font-size: Metrics.fs-100;
+        }
+        Text {
+            text: IslandData.battery.charging ? "Lightning Connected" : (IslandData.battery.percent > 20 ? "Normal Level" : "Low Power Mode");
+            color: IslandData.battery.percent <= 20 ? #ff453a : #30d158;
+            font-size: Metrics.fs-100;
+            font-weight: 500;
+        }
+    }
+}

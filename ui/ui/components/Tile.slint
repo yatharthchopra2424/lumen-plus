@@ -1,0 +1,28 @@
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Icon } from "Icon.slint";
+
+// Square-ish quick-action / shortcut tile (icon over label), press-scales like a real button.
+export component Tile inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <color> tint: #ffffff;
+    callback clicked();
+    background: ta.pressed ? #363638 : (ta.has-hover ? #2a2a2c : #1c1c1e);
+    border-radius: 12px;
+    animate background { duration: 120ms; }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        Icon { glyph: root.glyph; size: 15px; color: root.tint; height: 18px; }
+        Text {
+            text: root.label;
+            color: Colors.text-secondary;
+            font-size: 7pt;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}

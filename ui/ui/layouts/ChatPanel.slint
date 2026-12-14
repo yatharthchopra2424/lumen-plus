@@ -1,0 +1,186 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Icon } from "../components/Icon.slint";
+import { Orb } from "../components/Orb.slint";
+
+component Bubble inherits Rectangle {
+    in property <bool> mine;
+    in property <string> text;
+    in property <bool> has-image;
+    horizontal-stretch: 0;
+    width: 210px;
+    height: lay.preferred-height;
+    background: mine ? #2f7bff : #ffffff14;
+    border-radius: 12px;
+    lay := VerticalLayout {
+        padding: 8px;
+        spacing: 3px;
+        if has-image: HorizontalLayout {
+            spacing: 4px;
+            Icon { glyph: "\u{EB9F}"; size: 9px; color: #ffffffcc; width: 12px; }
+            Text { text: "Screenshot attached"; color: #ffffffcc; font-size: 6.5pt; font-weight: 600; vertical-alignment: center; }
+        }
+        Text {
+            text: root.text;
+            color: #fff;
+            font-size: 7.8pt;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ChatPanel inherits VerticalLayout {
+    spacing: 6px;
+    property <bool> attach: false;
+    property <bool> busy: IslandData.chat-state != "idle";
+
+    HorizontalLayout {
+        height: 18px;
+        Text { text: "Assistant"; color: Colors.text-primary; font-size: 8pt; font-weight: 700; vertical-alignment: center; }
+        Rectangle {}
+        Text {
+            text: IslandData.chat-state == "listening" ? "Listening…" : (IslandData.chat-state == "thinking" ? "Thinking…" : (IslandData.chat-state == "speaking" ? "Speaking…" : ""));
+            color: Colors.text-tertiary;
+            font-size: 7pt;
+            vertical-alignment: center;
+        }
+        Rectangle {}
+        if IslandData.chat-messages.length > 0: Rectangle {
+            width: 44px;
+            border-radius: 8px;
+            background: clear-ta.has-hover ? #ffffff26 : #ffffff14;
+            Text { text: "Clear"; color: Colors.text-secondary; font-size: 7pt; horizontal-alignment: center; vertical-alignment: center; }
+            clear-ta := TouchArea { clicked => { IslandData.action("chat-clear", ""); } }
+        }
+    }
+
+    if IslandData.chat-messages.length == 0: Rectangle {
+        vertical-stretch: 1;
+        background: #ffffff0d;
+        border-radius: 14px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            big-orb-ta := TouchArea {
+                width: 44px;
+                height: 44px;
+                x: (parent.width - self.width) / 2;
+                Orb { state: IslandData.chat-state; width: 44px; height: 44px; }
+                clicked => { IslandData.action("chat-voice", ""); }
+            }
+            Text {
+                text: IslandData.chat-state == "listening"
+                    ? "Listening — tap to stop"
+                    : "Tap the orb and speak, type below, or attach a screenshot.";
+                color: Colors.text-tertiary;
+                font-size: 7.5pt;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                width: 210px;
+                x: (parent.width - self.width) / 2;
+            }
+        }
+    }
+
+    if IslandData.chat-messages.length > 0: Flickable {
+        vertical-stretch: 1;
+        viewport-height: list.preferred-height;
+        list := VerticalLayout {
+            spacing: 6px;
+            for m in IslandData.chat-messages: HorizontalLayout {
+                alignment: m.from-user ? end : start;
+                Bubble { mine: m.from-user; text: m.text; has-image: m.has-image; }
+            }
+            if root.busy: HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                Orb { state: IslandData.chat-state; y: 2px; }
+            }
+        }
+    }
+
+    if IslandData.chat-error != "": VerticalLayout {
+        spacing: 3px;
+        Text {
+            text: IslandData.chat-error;
+            color: Colors.red;
+            font-size: 6.5pt;
+            wrap: word-wrap;
+        }
+        if IslandData.chat-error-is-mic: Rectangle {
+            height: 20px;
+            width: 120px;
+            border-radius: 7px;
+            background: fix-ta.has-hover ? #0a84ff33 : #0a84ff22;
+            Text { text: "Open Speech Settings"; color: #6ba6ff; font-size: 6.5pt; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            fix-ta := TouchArea { clicked => { IslandData.action("open-speech-settings", ""); } }
+        }
+    }
+
+    HorizontalLayout {
+        height: 30px;
+        spacing: 6px;
+
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8px;
+            background: IslandData.chat-state == "listening" ? #0a84ff55 : (mic-ta.has-hover ? #ffffff1f : #ffffff12);
+            Icon { glyph: "\u{E720}"; size: 11px; color: IslandData.chat-state == "listening" ? #6ba6ff : Colors.text-secondary; }
+            mic-ta := TouchArea { clicked => { IslandData.action("chat-voice", ""); } }
+        }
+
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8px;
+            background: root.attach ? #2f7bff55 : (shot-ta.has-hover ? #ffffff1f : #ffffff12);
+            Icon { glyph: "\u{EB9F}"; size: 11px; color: root.attach ? #6ba6ff : Colors.text-secondary; }
+            shot-ta := TouchArea { clicked => { root.attach = !root.attach; } }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            background: #ffffff12;
+            border-radius: 8px;
+            input := TextInput {
+                x: 8px;
+                width: parent.width - 16px;
+                height: parent.height;
+                font-size: 7.8pt;
+                color: Colors.text-primary;
+                single-line: true;
+                vertical-alignment: center;
+                accepted => {
+                    if (self.text != "" && !root.busy) {
+                        IslandData.action("chat-send", (root.attach ? "1|" : "0|") + self.text);
+                        self.text = "";
+                        root.attach = false;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: 26px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8px;
+            background: root.busy ? #2f7bff55 : (send-ta.has-hover ? #1f6fe0 : #2f7bff);
+            Icon { glyph: "\u{E724}"; size: 11px; color: #fff; }
+            send-ta := TouchArea {
+                clicked => {
+                    if (input.text != "" && !root.busy) {
+                        IslandData.action("chat-send", (root.attach ? "1|" : "0|") + input.text);
+                        input.text = "";
+                        root.attach = false;
+                    }
+                }
+            }
+        }
+    }
+}

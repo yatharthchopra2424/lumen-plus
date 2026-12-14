@@ -1,0 +1,124 @@
+import { IslandData } from "../global.slint";
+import { Colors } from "../theme/Colors.slint";
+import { Metrics } from "../theme/Metrics.slint";
+import { Toggle } from "../components/Toggle.slint";
+
+component Row inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    callback toggled();
+    height: 28px;
+    HorizontalLayout {
+        alignment: space-between;
+        padding-left: 4px;
+        padding-right: 4px;
+        Text { text: root.label; color: Colors.text-primary; font-size: Metrics.fs-caption; vertical-alignment: center; }
+        Toggle { checked: root.on; toggled => { root.toggled(); } }
+    }
+}
+
+component Section inherits Text {
+    color: Colors.text-tertiary;
+    font-size: 7.5pt;
+    font-weight: 700;
+    height: 22px;
+    vertical-alignment: bottom;
+}
+
+export component Settings inherits Flickable {
+    viewport-height: 770px;
+    VerticalLayout {
+        spacing: 0px;
+        Section { text: "IDLE PILL"; }
+        Row { label: "Clock"; on: IslandData.settings.idle-clock; toggled => { IslandData.action("toggle", "idle_clock"); } }
+        Row { label: "Battery"; on: IslandData.settings.idle-battery; toggled => { IslandData.action("toggle", "idle_battery"); } }
+        Row { label: "Wi-Fi"; on: IslandData.settings.idle-wifi; toggled => { IslandData.action("toggle", "idle_wifi"); } }
+        Row { label: "Bluetooth"; on: IslandData.settings.idle-bluetooth; toggled => { IslandData.action("toggle", "idle_bluetooth"); } }
+        Row { label: "Assistant orb"; on: IslandData.settings.idle-assistant; toggled => { IslandData.action("toggle", "idle_assistant"); } }
+        Section { text: "LIVE ACTIVITIES"; }
+        Row { label: "Media controls"; on: IslandData.settings.show-media; toggled => { IslandData.action("toggle", "show_media"); } }
+        Row { label: "Notifications"; on: IslandData.settings.show-notifications; toggled => { IslandData.action("toggle", "show_notifications"); } }
+        Row { label: "Volume HUD"; on: IslandData.settings.show-volume-hud; toggled => { IslandData.action("toggle", "show_volume_hud"); } }
+        Row { label: "Brightness HUD"; on: IslandData.settings.show-brightness-hud; toggled => { IslandData.action("toggle", "show_brightness_hud"); } }
+        Section { text: "MODULES"; }
+        Row { label: "Clipboard history"; on: IslandData.settings.show-clipboard; toggled => { IslandData.action("toggle", "show_clipboard"); } }
+        Row { label: "System stats"; on: IslandData.settings.show-system-stats; toggled => { IslandData.action("toggle", "show_system_stats"); } }
+        Row { label: "Developer tools"; on: IslandData.settings.show-developer; toggled => { IslandData.action("toggle", "show_developer"); } }
+        Section { text: "BEHAVIOR"; }
+        Row { label: "Open on click (instead of hover)"; on: IslandData.settings.trigger-click; toggled => { IslandData.action("toggle", "trigger_click"); } }
+        Row { label: "Hide during fullscreen apps"; on: IslandData.settings.auto-hide-fullscreen; toggled => { IslandData.action("toggle", "auto_hide_fullscreen"); } }
+        Row { label: "Launch at startup"; on: IslandData.settings.startup; toggled => { IslandData.action("toggle", "startup"); } }
+        Section { text: "AI TASK ORGANIZER"; }
+        Text {
+            text: "NVIDIA API key — used only when you tap Organize on a pasted note.";
+            color: Colors.text-tertiary;
+            font-size: 6.5pt;
+            wrap: word-wrap;
+            height: 22px;
+        }
+        Rectangle {
+            height: 24px;
+            background: #ffffff12;
+            border-radius: 8px;
+            key-input := TextInput {
+                x: 8px;
+                width: parent.width - 16px;
+                font-size: 7.5pt;
+                color: Colors.text-primary;
+                single-line: true;
+                input-type: password;
+                vertical-alignment: center;
+                text: IslandData.settings.nvidia-api-key;
+                edited => { IslandData.action("set-nvidia-key", self.text); }
+            }
+        }
+        Text {
+            text: "Model — used for both the task organizer and the chat assistant.";
+            color: Colors.text-tertiary;
+            font-size: 6.5pt;
+            wrap: word-wrap;
+            height: 20px;
+        }
+        Rectangle {
+            height: 24px;
+            background: #ffffff12;
+            border-radius: 8px;
+            model-input := TextInput {
+                x: 8px;
+                width: parent.width - 16px;
+                font-size: 7.5pt;
+                color: Colors.text-primary;
+                single-line: true;
+                vertical-alignment: center;
+                text: IslandData.settings.nvidia-model;
+                edited => { IslandData.action("set-nvidia-model", self.text); }
+            }
+        }
+        HorizontalLayout {
+            height: 26px;
+            spacing: 6px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 8px;
+                background: IslandData.nvidia-test-busy ? #ffffff10 : (test-ta.has-hover ? #ffffff20 : #ffffff14);
+                Text {
+                    text: IslandData.nvidia-test-busy ? "Testing…" : "Test connection";
+                    color: Colors.text-primary;
+                    font-size: 7.5pt;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                test-ta := TouchArea { clicked => { if (!IslandData.nvidia-test-busy) { IslandData.action("test-nvidia", ""); } } }
+            }
+        }
+        if IslandData.nvidia-test-result != "": Text {
+            text: IslandData.nvidia-test-result;
+            color: IslandData.nvidia-test-ok ? Colors.green : Colors.red;
+            font-size: 6.5pt;
+            wrap: word-wrap;
+            height: 30px;
+        }
+        Text { text: "Lumen+ v0.3.0"; color: Colors.text-tertiary; font-size: 7.5pt; horizontal-alignment: center; height: 24px; vertical-alignment: center; }
+    }
+}

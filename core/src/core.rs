@@ -9,8 +9,23 @@ use crate::{
     bus::{EventReceiver, EventSender, create_bus},
     runtime::RuntimeState,
     services::{
-        Service, audio::AudioSpectrumService, camera::CameraService, media::MediaService,
-        microphone::MicrophoneService, notifications::NotificationService,
+        Service,
+        audio::AudioSpectrumService,
+        battery::BatteryService,
+        bluetooth::BluetoothService,
+        brightness::BrightnessService,
+        camera::CameraService,
+        clipboard::ClipboardService,
+        developer::DeveloperService,
+        fullscreen::FullscreenService,
+        hotkey::HotkeyService,
+        media::MediaService,
+        microphone::MicrophoneService,
+        network::NetworkService,
+        notifications::NotificationService,
+        system_stats::SystemService,
+        volume::VolumeService,
+        wifi::WifiService,
     },
     utils::{artwork_dir, cache_dir, icons_dir},
 };
@@ -53,53 +68,64 @@ impl IslandCore {
     pub fn start(&self) {
         let runtime = self.runtime.clone();
         let tx = self.tx.clone();
-
         let handle = &self.executor.handle();
 
+        // Tier 1 always-on (existing)
         run_service::<MediaService>(handle, tx.clone(), runtime.clone());
         run_service::<NotificationService>(handle, tx.clone(), runtime.clone());
         run_service::<CameraService>(handle, tx.clone(), runtime.clone());
         run_service::<MicrophoneService>(handle, tx.clone(), runtime.clone());
         run_service::<AudioSpectrumService>(handle, tx.clone(), runtime.clone());
+
+        // Tier 1 new
+        run_service::<VolumeService>(handle, tx.clone(), runtime.clone());
+        run_service::<BatteryService>(handle, tx.clone(), runtime.clone());
+        run_service::<WifiService>(handle, tx.clone(), runtime.clone());
+        run_service::<BluetoothService>(handle, tx.clone(), runtime.clone());
+        run_service::<BrightnessService>(handle, tx.clone(), runtime.clone());
+        run_service::<HotkeyService>(handle, tx.clone(), runtime.clone());
+        run_service::<FullscreenService>(handle, tx.clone(), runtime.clone());
+
+        // Tier 2 lazy
+        run_service::<ClipboardService>(handle, tx.clone(), runtime.clone());
+        run_service::<SystemService>(handle, tx.clone(), runtime.clone());
+        run_service::<NetworkService>(handle, tx.clone(), runtime.clone());
+
+        // Tier 3 dev (starts but idles unless configured)
+        run_service::<DeveloperService>(handle, tx.clone(), runtime.clone());
     }
 
     pub fn dismiss_notification(&self, id: u64) {
         self.runtime.notifications.lock().unwrap().retain(|n| n.id != id);
-
         let _ = self.tx.send(crate::CoreEvent::Arbitrary);
     }
 
     async fn current_session(&self) -> Result<GlobalSystemMediaTransportControlsSession> {
         let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?.await?;
-
         Ok(manager.GetCurrentSession()?)
     }
 
     pub async fn toggle_playback(&self) -> Result<()> {
         let session = self.current_session().await?;
         session.TryTogglePlayPauseAsync()?.await?;
-
         Ok(())
     }
 
     pub async fn next(&self) -> Result<()> {
         let session = self.current_session().await?;
         session.TrySkipNextAsync()?.await?;
-
         Ok(())
     }
 
     pub async fn previous(&self) -> Result<()> {
         let session = self.current_session().await?;
         session.TrySkipPreviousAsync()?.await?;
-
         Ok(())
     }
 
     pub async fn seek(&self, position_ms: u64) -> Result<()> {
         let session = self.current_session().await?;
         session.TryChangePlaybackPositionAsync((position_ms * 10_000) as i64)?.await?;
-
         Ok(())
     }
 }

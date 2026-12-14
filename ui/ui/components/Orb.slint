@@ -1,0 +1,44 @@
+import { Colors } from "../theme/Colors.slint";
+
+// State-driven "thinking orb": a small breathing glow, purely native Slint (two nested
+// circles animated on opacity/size, GPU-cheap). The driving Timer only runs while the orb
+// is in an active state, so it costs nothing at idle.
+//
+// states: "idle" (calm, slow), "listening" (blue, fast pulse), "thinking" (purple, medium
+// pulse), "speaking" (teal, fast pulse).
+export component Orb inherits Rectangle {
+    in property <string> state: "idle";
+    property <bool> active: root.state != "idle";
+    property <color> tint: root.state == "listening" ? #0a84ff : (root.state == "speaking" ? #64d2ff : #bf5af2);
+    property <duration> speed: root.state == "listening" || root.state == "speaking" ? 500ms : 850ms;
+    width: 22px;
+    height: 22px;
+    property <bool> phase: false;
+
+    beat := Timer {
+        interval: root.speed;
+        running: root.active;
+        triggered => { root.phase = !root.phase; }
+    }
+
+    Rectangle {
+        width: root.active ? (root.phase ? 22px : 16px) : 12px;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.tint;
+        opacity: root.active ? (root.phase ? 0.16 : 0.32) : 0.22;
+        animate width, height, opacity { duration: root.speed; easing: ease-in-out; }
+    }
+    Rectangle {
+        width: root.active ? (root.phase ? 9px : 7px) : 7px;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.tint;
+        opacity: root.active ? (root.phase ? 1.0 : 0.75) : 0.8;
+        animate width, height, opacity { duration: root.speed; easing: ease-in-out; }
+    }
+}
